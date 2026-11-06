@@ -1,0 +1,25 @@
+{
+  "name": "@local/dsh-super-ptc-mode",
+  "version": "1.0.0",
+  "description": "Configuration-only DSH profile bundle that adds the super-ptc agent preset: PTC tool presentation plus an aggressive Agent Teams delegation doctrine.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zouyuanqing/dsh-super-ptc-mode.git"
+  },
+  "homepage": "https://github.com/zouyuanqing/dsh-super-ptc-mode#readme",
+  "bugs": {
+    "url": "https://github.com/zouyuanqing/dsh-super-ptc-mode/issues"
+  },
+  "exports": {
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": ["cordis.patch.yml", "locale/*.json", "icon.svg", "README.md"],
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" }
+  }
+}
