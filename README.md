@@ -6,6 +6,19 @@ Repository: <https://github.com/zouyuanqing/dsh-super-ptc-mode>
 
 本包是纯配置的 DSH Profile Bundle：安装后新增 Agent 预设「超级 PTC 模式」（id `super-ptc`）。它保留 PTC 呈现——模型只直接调用 `run_code`，其余工具在程序内以生成 SDK 的形式调用——并在预设作用域内追加「超级委派」系统提示，要求 Lead 先拆分独立工作流、建立共享任务、派生有界队友，验证产物后再收尾。
 
+## Which directory should I install? · 选择安装目录
+
+| Preset | Local bundle to install | When to choose it |
+|---|---|---|
+| [Original release: Super PTC Mode](#install-and-select) (`super-ptc`) | [Repository root](./) | Keep the original PTC + Agent Teams preset. Its package and installation steps are unchanged. |
+| [2.1 side-by-side candidate](preview/2.1/README.md) (`super-ptc-intent-preview`) | [preview/2.1/bundle](preview/2.1/bundle/) | On **DSH 0.2.2-rc.5 exactly**, try a preset-scoped execution skill in a new session. |
+
+Installing the candidate does not replace the original or change your defaults. To switch back, choose any previously available preset in a new session; 2.0 was not shipped at the root of this repository and is not required. No model A/B comparison has been run, so there is no measured quality, speed or cost benefit.
+
+中文：正式版仍装仓库根目录。试用 2.1 只装 `preview/2.1/bundle`，不会替换原包或更改默认设置。切回时另开会话，任选已有预设即可，不需要另装 2.0。构建、测试与试用限制见[候选维护说明](preview/2.1/README.md)。
+
+The screenshot, requirements and verification below describe the **original release**.
+
 ![Preset picker](screenshots/preset-picker.png)
 
 *The DSH new-session preset picker lists 超级 PTC 模式 alongside the shipped modes (标准模式 / PTC 模式 / 极简模式 / 创造模式).*

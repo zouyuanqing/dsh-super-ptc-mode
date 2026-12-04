@@ -1,0 +1,2 @@
+# The generator compares exact bytes; keep candidate text identical across checkouts.
+* text=auto eol=lf

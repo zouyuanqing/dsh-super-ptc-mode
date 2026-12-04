@@ -1,0 +1,12 @@
+{
+  "name": "@local/dsh-super-ptc-intent-preview",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Side-by-side Super PTC trial for turning short coding and research requests into verified deliverables.",
+  "engines": { "dsh": "0.2.2-rc.5" },
+  "exports": { "./cordis.patch.yml": "./cordis.patch.yml", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg" },
+  "files": ["cordis.patch.yml", "locale/*.json", "icon.svg", "LICENSE", "README.md", "skills"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
