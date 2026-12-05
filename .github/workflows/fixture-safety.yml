@@ -1,0 +1,17 @@
+name: Test fixture cleanup on Windows
+on:
+  pull_request:
+    paths:
+      - 'preview/2.1/tests/**'
+      - '.github/workflows/fixture-safety.yml'
+permissions:
+  contents: read
+jobs:
+  junction-safety:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: node --test preview/2.1/tests/fixture.test.mjs
