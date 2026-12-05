@@ -6,7 +6,9 @@ import { basename, dirname, join, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 
 export function createFixture() {
-  const parent = realpathSync(tmpdir());
+  // Windows TEMP may use an 8.3 alias (RUNNER~1). Canonicalize with the same
+  // native resolver used for verification so ordinary long names are not denied.
+  const parent = realpathSync.native(tmpdir());
   const root = mkdtempSync(join(parent, 'super-ptc21-scope-'));
   function clean() {
     assert.equal(dirname(root), parent);
