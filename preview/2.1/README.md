@@ -2,9 +2,15 @@
 
 Choose the [original release at the repository root](../../README.md#install-and-select) for `super-ptc`, or install the [2.1 candidate bundle](bundle/) for `super-ptc-intent-preview`. They have different package names and preset IDs. **2.1 is an opt-in trial for DSH `0.2.2-rc.5` exactly**, not an upgrade to the original or a change to the default preset, model or permissions.
 
+## v2.1.1 historical preview · 历史预览
+
+This archive preserves the 2.1.1 runtime bundle. Its lead is prompted to start a useful independent subagent early without Team mode; simple tasks and explicit no-delegation requests stay direct. This is guidance, not a measured improvement in model behavior.
+
+**Known issue:** Hot-replacing a linked 2.1.0 bundle with 2.1.1 in a running Desktop `0.2.2-rc.5` can make new sessions fail with `agent-preset/invalid` because `skill-filesystem` cannot resolve the package patch. An isolated cold-start check succeeded. If affected, save your work and fully quit and reopen Desktop, or select another preset. If you already have 2.1.2, keep it; its loader fix is not in this archive. 这是原版归档，不是热更新修复版。
+
 ## Install, try and switch back
 
-1. Keep the checkout in place. In DSH Plugin Manager, use `install_bundle` with the **absolute path to `preview/2.1/bundle`** in this checkout. Neither the repository root nor `preview/2.1` is the candidate install target. The [manifest](bundle/package.json) identifies it as `@local/dsh-super-ptc-intent-preview` version `2.1.0`. The patch is already built; local installation links the directory. Restart only if the manager requests it.
+1. Keep the checkout in place. In DSH Plugin Manager, use `install_bundle` with the **absolute path to `preview/2.1/bundle`** in this checkout. Neither the repository root nor `preview/2.1` is the candidate install target. The [manifest](bundle/package.json) identifies it as `@local/dsh-super-ptc-intent-preview` version `2.1.1`. The patch is already built; local installation links the directory. Restart only if the manager requests it.
 2. Open a **new, empty session** and select **超级 PTC · 2.1 试用**. Describe the code change or research result you need. The preset asks the agent to answer simple requests directly; for complex work it can load the scoped `super-ptc-execute` skill. To request it explicitly, enter `/super-ptc-execute` followed by your task. Limits such as “research only” or “do not delegate” still apply. The skill does not require Agent Teams.
 3. To switch back, start another session with **any preset you already had**, for example stock PTC or the original `super-ptc` if installed. Existing chats keep their preset. The separate 2.0 trial was **not** a root release of this repository: it is neither a prerequisite nor a required rollback target. To remove only 2.1, disable or remove `@local/dsh-super-ptc-intent-preview` in Plugin Manager before moving the linked checkout.
 

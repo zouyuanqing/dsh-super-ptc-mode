@@ -5,6 +5,7 @@ import { dirname, join, sep } from 'node:path';
 import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { copyPackage, createFixture } from './fixture.mjs';
 import { pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import {
   root, bundle, dshRequire, officialPath, id, title, description,
   packageName, skillRootExpr, render, skill,
@@ -60,10 +61,32 @@ test('full official preset tree matches except for identity, policy, interrupt a
   assert.deepEqual(parse(patchPath), expected);
 });
 
+test('resident PTC example dispatches once and prints the activation receipt (stub SDK, no model)', async () => {
+  const shippedPolicy = child(parse(patchPath)[0].insert[0], 'persona').config.suffix;
+  const examples = shippedPolicy.split('\n').map(line => line.trim()).filter(line => line.startsWith('console.log('));
+  assert.equal(examples.length, 1, 'expected one standalone PTC example in the installed persona suffix');
+  const [example] = examples;
+  // Never run arbitrary policy prose: admit one awaited call with two plain string literals only.
+  const literal = String.raw`(?:"[^"\\]*"|'[^'\\]*')`;
+  const match = new RegExp(String.raw`^console\.log\(await tools\.subagent\(\{\s*description:\s*(${literal}),\s*prompt:\s*(${literal})\s*\}\)\);$`).exec(example);
+  assert.ok(match, 'expected an awaited literal tools.subagent({description, prompt}) call inside console.log');
+  const expected = { description: match[1].slice(1, -1), prompt: match[2].slice(1, -1) };
+  assert.ok(expected.description.trim() && expected.prompt.trim(), 'both SDK fields must have nonblank values');
+
+  const calls = [], output = [];
+  const receipt = Object.freeze({ kind: 'activation', name: 'fixture-reviewer' });
+  await runInNewContext(`(async () => { ${example} })()`, {
+    tools: { subagent: async args => { calls.push({ ...args }); return receipt; } },
+    console: { log: (...args) => output.push(args) },
+  });
+  assert.deepEqual(calls, [expected]);
+  assert.deepEqual(output, [[receipt]]);
+});
+
 test('self-contained install surface: identity, locales, icon, MIT notices, skill and no hooks', () => {
   const manifest = JSON.parse(resource('package.json'));
   assert.equal(manifest.name, packageName);
-  assert.equal(manifest.version, '2.1.0');
+  assert.equal(manifest.version, '2.1.1');
   assert.equal(manifest.engines.dsh, '0.2.2-rc.5');
   assert.equal(manifest.dsh.bundle.patch, manifest.exports['./cordis.patch.yml']);
   assert.ok(!manifest.scripts && !manifest.dependencies);

@@ -15,7 +15,7 @@ export const id = 'super-ptc-intent-preview';
 export const packageName = '@local/dsh-super-ptc-intent-preview';
 export const skill = 'super-ptc-execute';
 export const title = '超级 PTC · 2.1 试用';
-export const description = '从一句话交付代码或调研结论。简单任务直接答；复杂任务按需复核，可说“不要委派”。与 2.0 并排。';
+export const description = '2.1.1：能拆出独立工作就先派一个子代理，再做主线。简单任务直接答；可说“不要委派”，无需打开 Team。';
 export const skillRootExpr = `process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(ctx.get('profileContext')?.patchPath ?? baseUrl).resolve('${packageName}/cordis.patch.yml')), 'skills')`;
 
 export function dshRequire() {

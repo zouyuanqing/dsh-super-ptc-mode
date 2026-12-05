@@ -6,6 +6,8 @@ Repository: <https://github.com/zouyuanqing/dsh-super-ptc-mode>
 
 本包是纯配置的 DSH Profile Bundle：安装后新增 Agent 预设「超级 PTC 模式」（id `super-ptc`）。它保留 PTC 呈现——模型只直接调用 `run_code`，其余工具在程序内以生成 SDK 的形式调用——并在预设作用域内追加「超级委派」系统提示，要求 Lead 先拆分独立工作流、建立共享任务、派生有界队友，验证产物后再收尾。
 
+**v2.1.1 is a historical preview, not the root bundle.** For this tag install only [`preview/2.1/bundle`](preview/2.1/bundle/). Read the [known Desktop hot-update issue and Windows test safety note](preview/2.1/README.md) first. 已安装 2.1.2 不必降级。
+
 ## Which directory should I install? · 选择安装目录
 
 | Preset | Local bundle to install | When to choose it |
