@@ -15,8 +15,11 @@ export const id = 'super-ptc-intent-preview';
 export const packageName = '@local/dsh-super-ptc-intent-preview';
 export const skill = 'super-ptc-execute';
 export const title = '超级 PTC · 2.1 试用';
-export const description = '2.1.1：能拆出独立工作就先派一个子代理，再做主线。简单任务直接答；可说“不要委派”，无需打开 Team。';
-export const skillRootExpr = `process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(ctx.get('profileContext')?.patchPath ?? baseUrl).resolve('${packageName}/cordis.patch.yml')), 'skills')`;
+export const description = '2.1.2：能拆出独立工作就先派一个子代理，再做主线。简单任务直接答；可说“不要委派”，无需打开 Team。';
+// This bundle is installed as a direct profile dependency. Keep the live link: a long-lived
+// Desktop process can retain the previous CommonJS resolution after the link is replaced.
+// A profile-less host has no install anchor; keep its normal roots instead of guessing a cwd.
+export const skillDirsExpr = `ctx.get('profileContext')?.dir ? [process.getBuiltinModule('node:path').join(ctx.get('profileContext').dir, 'node_modules', '${packageName}', 'skills')] : []`;
 
 export function dshRequire() {
   const install = process.env.DSH_INSTALL_DIR;
@@ -49,7 +52,7 @@ export function render(baseBytes, policy) {
   patch = once(patch, '        id: ptc\n        order: 2\n', `        id: ${id}\n        name: ${title}\n        description: ${description}\n        order: 7\n`);
   patch = once(patch, interrupt + 'false\n', interrupt + 'true\n');
   patch = once(patch, prefix, prefix + suffix(policy));
-  return once(patch, fsRow + next, fsRow + `            config:\n              customSkillDirs:\n                - !!js ${skillRootExpr}\n` + next);
+  return once(patch, fsRow + next, fsRow + `            config:\n              customSkillDirs: !!js ${JSON.stringify(skillDirsExpr)}\n` + next);
 }
 export function main(args) {
   const { values } = parseArgs({ args, options: { check: { type: 'boolean' }, base: { type: 'string' } } });

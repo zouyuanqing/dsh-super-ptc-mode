@@ -5,7 +5,7 @@
       config:
         id: super-ptc-intent-preview
         name: 超级 PTC · 2.1 试用
-        description: 2.1.1：能拆出独立工作就先派一个子代理，再做主线。简单任务直接答；可说“不要委派”，无需打开 Team。
+        description: 2.1.2：能拆出独立工作就先派一个子代理，再做主线。简单任务直接答；可说“不要委派”，无需打开 Team。
         order: 7
         plugins:
           - id: persona
@@ -50,8 +50,7 @@
           - id: skill-filesystem
             name: '@deepseek-ai/dsh-skill-filesystem'
             config:
-              customSkillDirs:
-                - !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(ctx.get('profileContext')?.patchPath ?? baseUrl).resolve('@local/dsh-super-ptc-intent-preview/cordis.patch.yml')), 'skills')
+              customSkillDirs: !!js "ctx.get('profileContext')?.dir ? [process.getBuiltinModule('node:path').join(ctx.get('profileContext').dir, 'node_modules', '@local/dsh-super-ptc-intent-preview', 'skills')] : []"
           - id: tool-skill
             name: '@deepseek-ai/dsh-tool-skill'
           - id: command-goal

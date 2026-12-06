@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { dirname, join, sep } from 'node:path';
-import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { copyPackage, createFixture } from './fixture.mjs';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { copyPackage, createFixture, removeJunction } from './fixture.mjs';
 import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import {
   root, bundle, dshRequire, officialPath, id, title, description,
-  packageName, skillRootExpr, render, skill,
+  packageName, skillDirsExpr, render, skill,
 } from '../scripts/build.mjs';
 
 const req = dshRequire();
@@ -57,7 +58,7 @@ test('full official preset tree matches except for identity, policy, interrupt a
   control.config.interrupt = true;
   const filesystem = child(preset, 'skill-filesystem');
   assert.equal(filesystem.config, undefined);
-  filesystem.config = { customSkillDirs: [{ __jsExpr: skillRootExpr }] };
+  filesystem.config = { customSkillDirs: { __jsExpr: skillDirsExpr } };
   assert.deepEqual(parse(patchPath), expected);
 });
 
@@ -86,7 +87,7 @@ test('resident PTC example dispatches once and prints the activation receipt (st
 test('self-contained install surface: identity, locales, icon, MIT notices, skill and no hooks', () => {
   const manifest = JSON.parse(resource('package.json'));
   assert.equal(manifest.name, packageName);
-  assert.equal(manifest.version, '2.1.1');
+  assert.equal(manifest.version, '2.1.2');
   assert.equal(manifest.engines.dsh, '0.2.2-rc.5');
   assert.equal(manifest.dsh.bundle.patch, manifest.exports['./cordis.patch.yml']);
   assert.ok(!manifest.scripts && !manifest.dependencies);
@@ -113,8 +114,47 @@ test('self-contained install surface: identity, locales, icon, MIT notices, skil
   assert.ok(resource(`skills/${skill}/SKILL.md`).includes(`name: ${skill}`));
 });
 
+test('switch a warmed profile link without losing the candidate skill', async t => {
+  const { root: dir, clean } = createFixture([original, process.env.DSH_INSTALL_DIR, process.env.DSH_PROFILE_DIR].filter(Boolean));
+  const profileDir = join(dir, 'profiles', 'desktop'), old = join(dir, 'old'), current = join(dir, 'new');
+  const link = join(profileDir, 'node_modules', packageName), anchor = req.resolve('./package.json');
+  let selected;
+  t.after(() => { if (selected) removeJunction(link, selected); clean(); });
+  const { PluginPackages, createRuntimeResolution } = req('@deepseek-ai/dsh-app-boot');
+  mkdirSync(dirname(link), { recursive: true });
+  copyPackage(bundle, old, skill);
+  copyPackage(bundle, current, skill);
+  writeFileSync(join(old, 'skills', skill, 'SKILL.md'), 'obsolete fixture');
+  const select = target => {
+    assert.ok(target === old || target === current);
+    assert.equal(realpathSync.native(target), target);
+    if (selected) removeJunction(link, selected);
+    symlinkSync(target, link, 'junction');
+    selected = target;
+    writeFileSync(join(profileDir, 'package.json'), JSON.stringify({ name: 'dsh-profile-desktop',
+      dependencies: { [packageName]: `link:${target}` }, dsh: { profile: { bundles: [packageName] } } }));
+  };
+  select(old);
+  const load = () => loadProfileDirectory('relink', profileDir, anchor);
+  const profile = load(), host = new Context();
+  const packages = host.plugin(PluginPackages, { resolution: await createRuntimeResolution({ home: dir, installAnchor: anchor, profile }) });
+  try {
+    await packages.await();
+    const patch = createRequire(profile.patchPath).resolve(`${packageName}/cordis.patch.yml`);
+    assert.equal(realpathSync.native(patch), join(old, 'cordis.patch.yml'));
+    select(current);
+    await host.get('pluginPackages').refresh();
+    const latest = load();
+    assert.deepEqual(latest.skippedBundles, []);
+    const [row] = composeEntries(latest.layers.map(layer => layer.patches), assert.fail);
+    const cfg = interpolate({ get: k => k === 'profileContext' ? latest : undefined }, child(row, 'skill-filesystem').config);
+    assert.deepEqual(cfg.customSkillDirs, [join(link, 'skills')]);
+    assert.equal(readFileSync(join(cfg.customSkillDirs[0], skill, 'SKILL.md'), 'utf8'), resource(`skills/${skill}/SKILL.md`));
+  } finally { await packages.dispose(); }
+});
+
 test('side-by-side profile: only the 2.1 scope can list and load the packaged skill; default skills remain', async t => {
-  const { root: dir, clean } = createFixture();
+  const { root: dir, clean } = createFixture([original, process.env.DSH_INSTALL_DIR, process.env.DSH_PROFILE_DIR].filter(Boolean));
   t.after(clean);
   const profileDir = join(dir, 'profile');
   const cwd = join(dir, 'workspace');
@@ -141,15 +181,15 @@ test('side-by-side profile: only the 2.1 scope can list and load the packaged sk
   const originalConfig = child(originalRow, 'skill-filesystem').config;
   assert.equal(originalConfig, undefined);
 
-  // Match the generator's reviewed expression before evaluating it via either loader anchor.
+  // The current profile's install directory is authoritative; a profile-less host adds no skill root.
   const raw = child(candidateRow, 'skill-filesystem').config;
-  assert.deepEqual(raw, { customSkillDirs: [{ __jsExpr: skillRootExpr }] });
+  assert.deepEqual(raw, { customSkillDirs: { __jsExpr: skillDirsExpr } });
   const cfg = interpolate({
-    get: key => key === 'profileContext' ? { patchPath: profile.patchPath } : undefined,
+    get: key => key === 'profileContext' ? { dir: profile.dir, patchPath: profile.patchPath } : undefined,
     baseUrl: pathToFileURL(join(dir, 'unrelated.cjs')).href,
   }, raw);
-  assert.deepEqual(cfg.customSkillDirs.map(path => realpathSync(path)), [realpathSync(join(bundleCopy, 'skills'))]);
-  assert.deepEqual(interpolate({ get: () => undefined, baseUrl: pathToFileURL(join(bundleCopy, 'cordis.patch.yml')).href }, raw), cfg);
+  assert.deepEqual(cfg.customSkillDirs, [join(bundleCopy, 'skills')]);
+  assert.deepEqual(interpolate({ get: () => undefined, baseUrl: pathToFileURL(patchPath).href }, raw), { customSkillDirs: [] });
 
   for (const [path, name] of [[join(cwd, '.dsh', 'skills'), 'existing-project'], [join(user, 'skills'), 'existing-user']]) {
     mkdirSync(path, { recursive: true });

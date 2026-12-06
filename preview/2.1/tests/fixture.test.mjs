@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync, lstatSync, mkdirSync, readFileSync, rmdirSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { copyPackage, createFixture } from './fixture.mjs';
+import { tmpdir } from 'node:os';
+import { copyPackage, createFixture, removeJunction } from './fixture.mjs';
+
+test('a protected temp location is rejected before anything is created', () => {
+  assert.throws(() => createFixture([tmpdir()]), /protected temp/);
+});
 
 test('independent copies survive teardown; an unexpected junction fails closed', () => {
   const source = createFixture(), profile = createFixture();
@@ -21,13 +26,14 @@ test('independent copies survive teardown; an unexpected junction fails closed',
     assert.throws(profile.clean, /Refusing/);
     assert.equal(readFileSync(join(dest, 'skills/probe/SKILL.md'), 'utf8'), 'changed in copy');
     assert.ok(lstatSync(link).isSymbolicLink());
-    (process.platform === 'win32' ? rmdirSync : unlinkSync)(link);
+    assert.throws(() => removeJunction(link, dest));
+    removeJunction(link, source.root);
     profile.clean();
     assert.equal(existsSync(profile.root), false);
     assert.equal(readFileSync(join(skillDir, 'SKILL.md'), 'utf8'), bytes);
   } finally {
     // Even a failed assertion never asks recursive deletion to handle a link.
-    if (lstatSync(link, { throwIfNoEntry: false })?.isSymbolicLink()) (process.platform === 'win32' ? rmdirSync : unlinkSync)(link);
+    removeJunction(link, source.root);
     try { if (existsSync(profile.root)) profile.clean(); } finally { source.clean(); }
   }
 });
