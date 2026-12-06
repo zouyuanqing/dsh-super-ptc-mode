@@ -10,6 +10,8 @@ Choose the [original release at the repository root](../../README.md#install-and
 
 ## Reproduce the build and release checks
 
+**Windows safety / Windows 安全提示：** Do not run older copies of the release tests that junction a temporary profile to your checkout and recursively remove it. Checkout files were reported deleted in a disposable Windows reproduction. The tests in this revision copy the loader inputs into a private directory, never link to a real checkout, and refuse cleanup if they encounter a link. The standalone check `node --test preview/2.1/tests/fixture.test.mjs` (from the repository root) checks this safeguard; it does not require DSH. Do not use a live installation as a deletion test.
+
 The [generator](scripts/build.mjs) takes the official PTC preset from DSH `0.2.2-rc.5` and the [candidate policy](policy.txt) as inputs. It checks the official preset bytes before generating the [bundle patch](bundle/cordis.patch.yml); a different baseline needs review, not a version exemption. The [release tests](tests/release.test.mjs) check the generated patch against DSH's own parser and load the skill through the actual scoped filesystem provider. They do not call a model.
 
 For the locally verified Desktop configuration, run these POSIX shell commands from the repository root in a DSH shell. Use its `DSH_INSTALL_DIR` and ASAR-aware Electron executable; ordinary Node cannot read a packaged Desktop ASAR.

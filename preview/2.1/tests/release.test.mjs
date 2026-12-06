@@ -1,12 +1,9 @@
 // Public, offline release checks. No model, network or existing DSH profile is used.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { basename, dirname, join, sep } from 'node:path';
-import { tmpdir } from 'node:os';
-import {
-  mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync,
-  statSync, symlinkSync, writeFileSync,
-} from 'node:fs';
+import { dirname, join, sep } from 'node:path';
+import { mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { copyPackage, createFixture } from './fixture.mjs';
 import { pathToFileURL } from 'node:url';
 import {
   root, bundle, dshRequire, officialPath, id, title, description,
@@ -94,29 +91,23 @@ test('self-contained install surface: identity, locales, icon, MIT notices, skil
 });
 
 test('side-by-side profile: only the 2.1 scope can list and load the packaged skill; default skills remain', async t => {
-  const tmp = realpathSync(tmpdir());
-  const dir = realpathSync(mkdtempSync(join(tmp, 'super-ptc21-scope-')));
-  t.after(() => {
-    assert.equal(dirname(dir), tmp);
-    assert.match(basename(dir), /^super-ptc21-scope-[\w-]+$/);
-    assert.equal(realpathSync(dir), dir);
-    rmSync(dir, { recursive: true });
-  });
+  const { root: dir, clean } = createFixture();
+  t.after(clean);
   const profileDir = join(dir, 'profile');
   const cwd = join(dir, 'workspace');
   const user = join(dir, 'dsh-home');
   const originalName = JSON.parse(readFileSync(join(original, 'package.json'), 'utf8')).name;
   assert.equal(originalName, '@local/dsh-super-ptc-mode');
   assert.notEqual(packageName, originalName);
-  for (const [name, source] of [[originalName, original], [packageName, bundle]]) {
-    const link = join(profileDir, 'node_modules', name);
-    mkdirSync(dirname(link), { recursive: true });
-    symlinkSync(source, link, 'junction');
-  }
+  const originalCopy = join(profileDir, 'node_modules', originalName);
+  const bundleCopy = join(profileDir, 'node_modules', packageName);
+  copyPackage(original, originalCopy);
+  copyPackage(bundle, bundleCopy, skill);
+  const copiedBody = join(bundleCopy, 'skills', skill, 'SKILL.md');
   writeFileSync(join(profileDir, 'package.json'), JSON.stringify({ dsh: { profile: { bundles: [originalName, packageName] } } }));
   const profile = loadProfileDirectory('super-ptc-release-test', profileDir, req.resolve('./package.json'));
   assert.deepEqual(profile.skippedBundles, []);
-  assert.deepEqual(profile.layers.map(layer => realpathSync(layer.packageDir)), [original, bundle].map(path => realpathSync(path)));
+  assert.deepEqual(profile.layers.map(layer => realpathSync(layer.packageDir)), [originalCopy, bundleCopy].map(path => realpathSync(path)));
   const rows = composeEntries(profile.layers.map(layer => layer.patches), assert.fail);
   const originalRow = rows.find(row => row.id === 'preset-super-ptc');
   const candidateRow = rows.find(row => row.id === `preset-${id}`);
@@ -134,8 +125,8 @@ test('side-by-side profile: only the 2.1 scope can list and load the packaged sk
     get: key => key === 'profileContext' ? { patchPath: profile.patchPath } : undefined,
     baseUrl: pathToFileURL(join(dir, 'unrelated.cjs')).href,
   }, raw);
-  assert.deepEqual(cfg.customSkillDirs.map(path => realpathSync(path)), [realpathSync(join(bundle, 'skills'))]);
-  assert.deepEqual(interpolate({ get: () => undefined, baseUrl: pathToFileURL(patchPath).href }, raw), cfg);
+  assert.deepEqual(cfg.customSkillDirs.map(path => realpathSync(path)), [realpathSync(join(bundleCopy, 'skills'))]);
+  assert.deepEqual(interpolate({ get: () => undefined, baseUrl: pathToFileURL(join(bundleCopy, 'cordis.patch.yml')).href }, raw), cfg);
 
   for (const [path, name] of [[join(cwd, '.dsh', 'skills'), 'existing-project'], [join(user, 'skills'), 'existing-user']]) {
     mkdirSync(path, { recursive: true });
@@ -162,8 +153,8 @@ test('side-by-side profile: only the 2.1 scope can list and load the packaged sk
     assert.equal(await registry.get(skill, { cwd }), undefined);
     const def = await registry.get(skill, { cwd, scope: candidateKey });
     assert.equal(def.source, 'custom');
-    assert.equal(realpathSync(def.path), realpathSync(bodyPath));
-    assert.equal(realpathSync(def.resourceBase.path), realpathSync(dirname(bodyPath)));
+    assert.equal(realpathSync(def.path), realpathSync(copiedBody));
+    assert.equal(realpathSync(def.resourceBase.path), realpathSync(dirname(copiedBody)));
     assert.deepEqual(def.invocation, { modelInvocable: true, userInvocable: true });
     const content = readFileSync(bodyPath, 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();
     assert.equal(def.content.trim(), content);
