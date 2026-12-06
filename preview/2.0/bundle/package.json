@@ -1,0 +1,12 @@
+{
+  "name": "@local/dsh-super-ptc-mode-preview",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Side-by-side trial of the quality-first Super PTC preset; does not replace the original mode.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "dsh": "0.2.2-rc.5" },
+  "exports": { "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg", "./cordis.patch.yml": "./cordis.patch.yml" },
+  "files": ["cordis.patch.yml", "locale/*.json", "icon.svg", "LICENSE", "README.md"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}
